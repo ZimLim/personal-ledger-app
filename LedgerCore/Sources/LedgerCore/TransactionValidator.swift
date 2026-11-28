@@ -14,6 +14,7 @@ public struct ValidatedDraft: Equatable, Sendable {
     public let amount: Decimal
     public let kind: TransactionKind
     public let category: String
+    public let bucket: String
     public let source: String
     public let date: Date
     public let merchant: String
@@ -35,6 +36,7 @@ public struct ValidatedDraft: Equatable, Sendable {
             merchant: merchant,
             kind: kind,
             category: category,
+            bucket: bucket,
             entryMethod: entryMethod,
             createdAt: createdAt
         )
@@ -75,6 +77,7 @@ public enum TransactionValidator {
             amount: amount,
             kind: draft.kind,
             category: trimmedCategory.isEmpty ? SpendingCategory.default.rawValue : trimmedCategory,
+            bucket: SpendingBucket.from(stored: draft.bucket).rawValue,
             source: source,
             date: draft.date,
             merchant: merchant

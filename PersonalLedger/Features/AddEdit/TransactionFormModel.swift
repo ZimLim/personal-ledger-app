@@ -75,6 +75,7 @@ final class TransactionFormModel {
         return validated.amount != original.amount
             || validated.kind != original.kind
             || validated.category != original.category
+            || validated.bucket != original.bucket
             || validated.source != original.source
             || validated.date != original.date
             || validated.merchant != original.merchant

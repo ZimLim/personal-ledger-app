@@ -23,7 +23,7 @@ A single-user iOS app for logging and reviewing personal spending. Transactions 
 
 - Multi-user support, accounts, or authentication
 - Cloud sync / backend server
-- Budgeting, analytics, or charts. Categories are *captured* (see FR-2), but reporting/insights on them are future scope.
+- Analytics or charts. Categories are *captured* (see FR-2), but reporting/insights on them are future scope. Budgeting is limited to one monthly budget plus a savings running total (FR-8): no per-category budgets, no rollover.
 - Android or web support
 
 ---
@@ -72,6 +72,7 @@ A single-user iOS app for logging and reviewing personal spending. Transactions 
 | `merchant` | String? | Optional | Free-text description, e.g. "Village Grocer". |
 | `kind` | Enum (`expense`, `refund`) | Required, default `expense` | `amount` is always stored **positive**; `kind` determines its sign in totals and export. Set via an explicit "Refund" toggle in the modal — the user never types a negative number. |
 | `category` | String | Required, default `"Other"` | Single-select from the category list (see §3.3). Stored as string for forward-compatibility with user-defined categories. |
+| `bucket` | String (`monthly`, `savings`) | Required, default `"monthly"` | Which pot the purchase is paid from (FR-8). Stored as a string, like `category`, so more buckets stay an additive change; an unknown value counts as `monthly`. Rows saved before this field existed read as `monthly`. |
 | `entryMethod` | Enum (`manual`, `automation`) | Required, default `manual` | Distinguishes hand-entered vs Apple Pay–automated entries. |
 | `createdAt` | Date | Auto-set | Audit field. |
 
@@ -92,7 +93,7 @@ Fixed v1 list (single selection): **Food, Groceries, Transport/Gas, Entertainmen
 ### FR-1: Landing page — current month ledger
 
 - On launch, display the current calendar month's ledger.
-- **Header:** month name + year (e.g. "August 2026") with a **running total** pinned at the top of the page: the sum of effective amounts (expenses minus refunds) for the viewed month. It stays visible while the list scrolls (pinned header) and updates immediately on add/edit/delete. Refund-heavy months can show a negative total.
+- **Header:** month name + year (e.g. "August 2026") with a **running total** pinned at the top of the page: the sum of effective amounts (expenses minus refunds) for the viewed month's `monthly`-bucket transactions. Below it, when a budget is set, "of RM 1,600.00 · RM 419.60 left" (or "of RM 1,600.00 · RM 50.00 over", with "RM 50.00 over" in red), and, when there is any, "RM 450.00 from savings" (FR-8). It stays visible while the list scrolls (pinned header) and updates immediately on add/edit/delete. Refund-heavy months can show a negative total.
 - **List:** transactions in reverse-chronological order. Each row shows: effective amount (prominent; refunds rendered with a minus sign and a small "Refund" tag), merchant (or "—" if empty), category, source, and day of month.
 - **Empty state:** simple message ("No transactions yet this month").
 - **Footer:** full-width, screen-wide **"Add Transaction"** button pinned to the bottom safe area, always visible (list scrolls beneath it).
@@ -145,10 +146,11 @@ See §5 for the full design. Summary of behavior:
   - **Export all** — button in Settings (and in the same toolbar menu); exports every transaction across all months as `spending-all-YYYYMMDD.csv`, sorted by date ascending.
 - Format (both exports share it):
   ```csv
-  date,amount,currency,type,category,source,merchant,entry_method
-  2026-08-01,23.50,MYR,expense,Groceries,Apple Pay – BigPay card,Village Grocer,automation
-  2026-08-01,8.00,MYR,expense,Food,Cash,,manual
-  2026-08-02,-23.50,MYR,refund,Groceries,Apple Pay – BigPay card,Village Grocer,manual
+  date,amount,currency,type,category,source,merchant,entry_method,bucket
+  2026-08-01,23.50,MYR,expense,Groceries,Apple Pay – BigPay card,Village Grocer,automation,monthly
+  2026-08-01,8.00,MYR,expense,Food,Cash,,manual,monthly
+  2026-08-02,-23.50,MYR,refund,Groceries,Apple Pay – BigPay card,Village Grocer,manual,monthly
+  2026-08-09,412.80,MYR,expense,Food,Cash,Family Dinner,manual,savings
   ```
 - The `amount` column carries the **effective (signed)** value so the CSV sums correctly in any spreadsheet; `type` makes refunds filterable.
 - Field rules: dates in ISO 8601 (`YYYY-MM-DD`); amounts with 2 decimal places, no thousands separators; RFC 4180 quoting/escaping for free-text fields (merchant, source).
@@ -170,6 +172,18 @@ See §5 for the full design. Summary of behavior:
 - Changing the date to a different month moves the transaction to that month's ledger; if it leaves the currently viewed month, it disappears from the list and both months' totals update.
 - `entryMethod` is never editable — it stays `automation`/`manual` as originally recorded, so you can always tell how an entry got in.
 - The two-step Delete (FR-6) sits at the bottom of this sheet.
+
+### FR-8: Monthly budget and savings purchases
+
+Some purchases are special (a family birthday dinner) and are paid from savings rather than the monthly personal budget. They shouldn't use up the budget, and their total isn't known in advance.
+
+- **Budget:** Settings → Budget → Monthly budget sets one amount (e.g. RM 1,600.00). A change applies from the current month on; earlier months keep the amount they had. The first budget ever set also applies to earlier months. No budget set means no "left" line, and the header looks as it did before.
+- **Paid from:** the Add/Edit sheet has a "Monthly budget / Savings" switch, defaulting to Monthly budget. Apple Pay entries (FR-4) always log to Monthly budget; move a special one to Savings by editing it. A refund counts against whichever bucket it is marked with.
+- **Savings is a running total only:** there is no savings allocation, balance or cap. Savings purchases are summed separately and never change what is left of the budget.
+- **No rollover:** unspent budget does not carry into the next month, and an overspend does not reduce the next month's budget.
+- **Overrun:** going over never blocks logging and raises no alert; the header and the drawer show the overrun in red. Red is the one deliberate exception to the greyscale palette (§6.1), as `Color.overBudget` (system red).
+- **Display:** the header (FR-1) shows monthly spending against the budget, plus the savings total. Savings rows carry a small "Savings" tag. The history drawer (FR-3) shows each month's monthly-bucket spending, with "RM 50.00 over" in red under it for a month that went over its budget. The calendar's daily totals include both buckets. Under a payment-method filter the header totals follow the filter and the "left" line is hidden, since a filtered total can't be measured against the whole budget.
+- **Storage:** the budget schedule lives in `UserDefaults` as `"YYYY-MM"` → amount strings, so amounts never pass through `Double`.
 
 ---
 

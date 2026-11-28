@@ -1,0 +1,132 @@
+# Start from an empty ledger: run `verify.sh reset` first.
+# Ends with a RM 1,600.00 budget, a RM 50.00 monthly expense and a RM 120.00
+# savings purchase, for `verify.sh db` and `verify.sh defaults` to confirm.
+appId: com.hazim.personalledger
+---
+- launchApp
+
+# Set the budget from Settings. Amounts are tapped key by key (see the add-transaction gotchas).
+- tapOn: "Ledger history"
+# The drawer slides in; a tap before it settles misses the Settings button.
+- assertVisible: "Ledgers"
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- assertVisible: "Budget"
+- assertVisible: "Monthly budget, Not set"
+- takeScreenshot: 01-settings-no-budget
+- tapOn: "Monthly budget, Not set"
+- assertVisible:
+    text: "Save"
+    enabled: false
+- tapOn: "0.00"
+- tapOn: "1"
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "0"
+- assertVisible: "1600.00"
+- takeScreenshot: 02-budget-entered
+- tapOn: "Save"
+- assertVisible: "Monthly budget, RM 1,600.00"
+- takeScreenshot: 03-settings-budget-set
+- tapOn: "Done"
+
+# An empty month shows the whole budget left.
+- assertVisible: "of RM 1,600.00 · RM 1,600.00 left"
+- takeScreenshot: 04-ledger-full-budget
+
+# A normal expense counts against the budget.
+- runFlow:
+    file: lib/add-entry.yaml
+    env:
+      AMOUNT_KEY_1: "5"
+      AMOUNT_KEY_2: "0"
+      AMOUNT_KEY_3: "0"
+      AMOUNT_KEY_4: "0"
+      AMOUNT_TEXT: "50.00"
+      MERCHANT: "Kopitiam"
+      SOURCE: "Cash"
+- assertVisible: "of RM 1,600.00 · RM 1,550.00 left"
+- assertNotVisible: ".* from savings"
+- takeScreenshot: 05-monthly-expense
+
+# A purchase marked Savings is totalled separately and leaves the budget alone.
+- tapOn: "Add Transaction"
+- tapOn: "0.00"
+- tapOn: "1"
+- tapOn: "2"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "0"
+- assertVisible: "Recorded as RM 120.00"
+- tapOn: "e.g. Village Grocer"
+- inputText: "Birthday"
+- pressKey: Enter
+- assertVisible: "Paid from"
+- tapOn: "Savings"
+- takeScreenshot: 06-form-savings-selected
+- tapOn: "e.g. Maybank debit, Cash"
+- inputText: "Cash"
+- pressKey: Enter
+- tapOn: "Add"
+- assertVisible: "Birthday"
+- assertVisible: "Savings"
+- assertVisible: "RM 120.00 from savings"
+- assertVisible: "of RM 1,600.00 · RM 1,550.00 left"
+- takeScreenshot: 07-savings-purchase
+
+# Editing moves a purchase between buckets. The edit sheet opens with the number
+# pad up, covering "Paid from" (a tap there types a digit), so dismiss it through
+# the merchant field first.
+- tapOn: "Birthday"
+- tapOn: "e.g. Village Grocer"
+- pressKey: Enter
+- tapOn: "Monthly budget"
+- takeScreenshot: 08-edit-moving-to-budget
+- tapOn: "Save"
+- assertVisible: "of RM 1,600.00 · RM 1,430.00 left"
+- assertVisible: "RM 170.00"
+- assertNotVisible: ".* from savings"
+- takeScreenshot: 09-moved-to-budget
+- tapOn: "Birthday"
+- tapOn: "e.g. Village Grocer"
+- pressKey: Enter
+- tapOn: "Savings"
+- tapOn: "Save"
+- assertVisible: "RM 120.00 from savings"
+- assertVisible: "of RM 1,600.00 · RM 1,550.00 left"
+
+# The budget and the bucket survive a relaunch.
+- stopApp
+- launchApp
+- assertVisible: "RM 120.00 from savings"
+- assertVisible: "of RM 1,600.00 · RM 1,550.00 left"
+- takeScreenshot: 10-after-relaunch
+
+# Going over: the header says "over" with the overrun in red, and the drawer marks the month.
+- tapOn: "Add Transaction"
+- tapOn: "0.00"
+- tapOn: "1"
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "0"
+- assertVisible: "Recorded as RM 1,600.00"
+- tapOn: "e.g. Village Grocer"
+- inputText: "Laptop"
+- pressKey: Enter
+- tapOn: "e.g. Maybank debit, Cash"
+- inputText: "Cash"
+- pressKey: Enter
+- tapOn: "Add"
+- assertVisible: "RM 1,650.00"
+- assertVisible: "of RM 1,600.00 · RM 50.00 over"
+- assertVisible: "RM 120.00 from savings"
+- takeScreenshot: 11-over-budget
+- tapOn: "Ledger history"
+- assertVisible: "Ledgers"
+- waitForAnimationToEnd
+- assertVisible: "RM 50.00 over"
+- takeScreenshot: 12-drawer-over-budget

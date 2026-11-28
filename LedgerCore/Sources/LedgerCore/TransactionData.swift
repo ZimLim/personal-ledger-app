@@ -17,6 +17,8 @@ public struct TransactionData: Identifiable, Equatable, Sendable {
     public let kind: TransactionKind
     /// Stored as a raw string for v2 forward-compat (see `SpendingCategory`).
     public let category: String
+    /// Raw `SpendingBucket` value: whether this counts against the monthly budget.
+    public let bucket: String
     public let entryMethod: EntryMethod
     public let createdAt: Date
 
@@ -29,6 +31,7 @@ public struct TransactionData: Identifiable, Equatable, Sendable {
         merchant: String? = nil,
         kind: TransactionKind = .expense,
         category: String = SpendingCategory.default.rawValue,
+        bucket: String = SpendingBucket.default.rawValue,
         entryMethod: EntryMethod = .manual,
         createdAt: Date = Date()
     ) {
@@ -40,6 +43,7 @@ public struct TransactionData: Identifiable, Equatable, Sendable {
         self.merchant = merchant
         self.kind = kind
         self.category = category
+        self.bucket = bucket
         self.entryMethod = entryMethod
         self.createdAt = createdAt
     }

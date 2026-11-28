@@ -19,6 +19,7 @@ extension Transaction {
             merchant: merchant,
             kind: kind,
             category: category,
+            bucket: bucket,
             entryMethod: entryMethod,
             createdAt: createdAt
         )
@@ -35,6 +36,7 @@ extension Transaction {
             merchant: data.merchant,
             kind: data.kind,
             category: data.category,
+            bucket: data.bucket,
             entryMethod: data.entryMethod,
             createdAt: data.createdAt
         )
@@ -50,5 +52,6 @@ extension Transaction {
         merchant = data.merchant
         kindRaw = data.kind.rawValue
         category = data.category
+        bucket = data.bucket
     }
 }

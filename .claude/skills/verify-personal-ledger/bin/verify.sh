@@ -134,7 +134,7 @@ cmd_db() {
   [[ -f "$store" ]] || die "No store yet at $store. Launch the app first."
   out="$EVIDENCE/db-$label.txt"
   sqlite3 -readonly -header -column "$store" \
-    "SELECT ZMERCHANT AS merchant, ZAMOUNT AS amount, ZKINDRAW AS kind, ZCATEGORY AS category, ZSOURCE AS source,
+    "SELECT ZMERCHANT AS merchant, ZAMOUNT AS amount, ZKINDRAW AS kind, ZCATEGORY AS category, ZBUCKET AS bucket, ZSOURCE AS source,
             ZENTRYMETHODRAW AS entry_method, date(ZDATE + $APPLE_EPOCH_OFFSET, 'unixepoch', 'localtime') AS date
      FROM ZTRANSACTION ORDER BY ZDATE;" | tee "$out"
   log "Saved $out"

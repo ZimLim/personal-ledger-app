@@ -2,12 +2,14 @@ import SwiftUI
 import LedgerCore
 
 /// Slide-over history drawer (RFC §FR-3): months grouped by year, newest first,
-/// each showing its total. Only months with transactions are listed, plus the
+/// each showing its monthly-budget spending (savings purchases excluded) and,
+/// for a month over its budget, the overrun in red. Only months with transactions are listed, plus the
 /// current month (always). Selecting a month switches the ledger. Settings is
 /// reached from the foot of the drawer.
 struct LedgerSidebarView: View {
     let transactions: [Transaction]
     let selectedMonth: YearMonth
+    let budgetSchedule: BudgetSchedule
     let onSelect: (YearMonth) -> Void
     let onOpenSettings: () -> Void
 
@@ -67,14 +69,35 @@ struct LedgerSidebarView: View {
                     Text("(current)").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(MoneyFormatter.displayEffective(ledgerMonth.total))
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                monthTotals(summary(for: ledgerMonth))
             }
             .fontWeight(ledgerMonth.month == selectedMonth ? .semibold : .regular)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func summary(for ledgerMonth: LedgerMonth) -> BudgetSummary {
+        BudgetSummary(
+            transactions: ledgerMonth.transactions,
+            budget: budgetSchedule.amount(for: ledgerMonth.month)
+        )
+    }
+
+    /// Monthly-budget spending, matching the ledger header's headline, with the
+    /// overrun in red under it for a month that went over budget.
+    private func monthTotals(_ summary: BudgetSummary) -> some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(MoneyFormatter.displayEffective(summary.budgetSpent))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let overrun = summary.overrun {
+                Text("\(MoneyFormatter.display(overrun)) over")
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.overBudget)
+            }
+        }
+        .monospacedDigit()
     }
 }

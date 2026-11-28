@@ -41,6 +41,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Month history](./month-history.md) covers past-dated entries, the drawer, and switching months.
 - [Calendar and filter](./calendar-and-filter.md) covers the calendar toggle, payment-method filter and sorting.
 - [Settings and card names](./settings-card-names.md) covers the auto-logging guide and card mappings, and lists what the simulator can't prove about Apple Pay.
+- [Budget and savings](./budget-savings.md) covers setting the monthly budget, marking a purchase as Savings, moving it back by editing, and the header's budget and savings lines.
 - [Auto-category](./auto-category.md) covers filling in a new entry's category from the merchant's history, and lists what isn't proven for Apple Pay entries.
 
 ## Not in the map yet
