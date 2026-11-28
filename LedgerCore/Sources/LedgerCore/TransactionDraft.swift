@@ -7,6 +7,7 @@ public struct TransactionDraft: Equatable, Sendable {
     public var amountText: String
     public var kind: TransactionKind
     public var category: String
+    public var bucket: String
     public var source: String
     public var date: Date
     public var merchant: String
@@ -15,6 +16,7 @@ public struct TransactionDraft: Equatable, Sendable {
         amountText: String = "",
         kind: TransactionKind = .expense,
         category: String = SpendingCategory.default.rawValue,
+        bucket: String = SpendingBucket.default.rawValue,
         source: String = "",
         date: Date = Date(),
         merchant: String = ""
@@ -22,6 +24,7 @@ public struct TransactionDraft: Equatable, Sendable {
         self.amountText = amountText
         self.kind = kind
         self.category = category
+        self.bucket = bucket
         self.source = source
         self.date = date
         self.merchant = merchant
@@ -33,6 +36,7 @@ public struct TransactionDraft: Equatable, Sendable {
             amountText: Money.csvString(t.amount),
             kind: t.kind,
             category: t.category,
+            bucket: t.bucket,
             source: t.source,
             date: t.date,
             merchant: t.merchant ?? ""

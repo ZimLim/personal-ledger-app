@@ -160,6 +160,20 @@ A month calendar on the ledger screen showing what was spent on each day. This e
 **Verified on the simulator (iOS 26.5, October 2026):** all 31 days render, day 1 sits under Thursday, today is outlined, and the day cells (0.22 + 12.62 + 48.62) add up to the header's RM 61.46. Light and dark screenshots are in `docs/screenshots/2026-10-10/`.
 **Not verified:** tapping the toggle (this session could not send taps to the simulator; the calendar screenshots came from a temporary build that opened on the calendar), a month with no transactions, a month under a payment-method filter, and a refund-only day.
 
+### Phase 7 — Monthly budget + savings purchases `[MEDIUM]` — **BUILT 2026-11-28 (no tests, by request)**
+
+RFC FR-8. Lets a purchase be marked as paid from savings so it doesn't use up the monthly budget. Savings is a running total only, with no allocation. Unspent budget doesn't roll over.
+
+**Pieces:**
+- `LedgerCore/SpendingBucket.swift` — `monthly` / `savings`, stored on a transaction as a raw string (`TransactionData.bucket`, `TransactionDraft.bucket`). Unknown values count as monthly.
+- `LedgerCore/BudgetSchedule.swift` — budget amounts keyed by the month they start; `amount(for:)`, immutable `setting(_:from:)`, and a string-only `stored` form for `UserDefaults`.
+- `LedgerCore/BudgetSummary.swift` — a month's `budgetSpent`, `savingsSpent`, `budget`, `remaining`.
+- `CSVExporter` — new trailing `bucket` column.
+- App: `Transaction.bucket` (declared default `"monthly"`, so SwiftData adds the column to an existing store), `BudgetStore` + `BudgetSettingsView` in Settings, the "Paid from" switch in the Add/Edit sheet, the header's budget and savings lines, a "Savings" row tag, and the drawer showing monthly-bucket spending.
+
+**Verified on a disposable simulator (iOS 26.5, 2026-11-28)** with the `budget-savings` Maestro flow: set RM 1,600.00 in Settings, add a RM 50.00 expense (header: "of RM 1,600.00 · RM 1,550.00 left"), add a RM 120.00 Savings purchase (header adds "RM 120.00 from savings", budget unchanged, row tagged), move it to the budget and back by editing, relaunch, then add RM 1,600.00 to go over (header: "of RM 1,600.00 · RM 50.00 over" with the overrun in red; drawer: "RM 50.00 over" in red under November). The store held `bucket` = `monthly`/`savings` with positive amounts. **Upgrade check:** rows saved by the `main` build survived installing this build over it and read as `monthly`.
+**Not verified:** an Apple Pay entry landing in Monthly budget on the phone, dark mode, the payment-method filter hiding the "left" line, and changing the budget in a later month.
+
 ---
 
 ## 4. Testing strategy (target 80% on the logic core)

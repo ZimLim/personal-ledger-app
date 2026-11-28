@@ -19,6 +19,7 @@ struct LedgerView: View {
     @State private var pendingDelete: Transaction?
     @State private var selectedSource: String?
     @State private var sort: LedgerSort = .default
+    @State private var budgetSchedule = BudgetStore().schedule
 
     private var repository: SwiftDataTransactionRepository {
         SwiftDataTransactionRepository(context: modelContext)
@@ -42,9 +43,13 @@ struct LedgerView: View {
 
     private var isFiltering: Bool { selectedSource != nil || sort != .default }
 
-    /// Running total reflects the current filter (equals the month total when unfiltered).
-    private var total: Decimal {
-        LedgerTotals.total(of: visibleTransactions.map(\.data))
+    /// Header totals follow the current filter, split into monthly-budget and
+    /// savings spending, measured against the viewed month's budget.
+    private var budgetSummary: BudgetSummary {
+        BudgetSummary(
+            transactions: visibleTransactions.map(\.data),
+            budget: budgetSchedule.amount(for: selectedMonth)
+        )
     }
 
     /// Daily totals for the calendar. Honours the payment-method filter so the
@@ -94,7 +99,11 @@ struct LedgerView: View {
     private var navigation: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                RunningTotalHeader(month: selectedMonth, total: total)
+                RunningTotalHeader(
+                    month: selectedMonth,
+                    summary: budgetSummary,
+                    showsBudget: selectedSource == nil
+                )
                 Divider()
                 if showingCalendar {
                     LedgerCalendarView(monthCalendar: monthCalendar)
@@ -141,7 +150,7 @@ struct LedgerView: View {
                 )
             }
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $showingSettings, onDismiss: reloadBudget) { SettingsView() }
         .confirmationDialog(
             "Delete this transaction?",
             isPresented: deleteBinding,
@@ -219,6 +228,7 @@ struct LedgerView: View {
             LedgerSidebarView(
                 transactions: transactions,
                 selectedMonth: selectedMonth,
+                budgetSchedule: budgetSchedule,
                 onSelect: { month in
                     selectedMonth = month
                     showingSidebar = false
@@ -234,6 +244,10 @@ struct LedgerView: View {
     }
 
     // MARK: Actions
+
+    private func reloadBudget() {
+        budgetSchedule = BudgetStore().schedule
+    }
 
     private func delete(_ transaction: Transaction) {
         try? repository.delete(transaction)

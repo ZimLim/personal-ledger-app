@@ -78,3 +78,6 @@ docs/screenshots/
 *.xcresult
 .maestro/
 test-results/
+
+# Local deploy settings (team ID). Template: .env.example
+.env

@@ -5,7 +5,7 @@ import Foundation
 @Suite struct CSVExporterTests {
 
     @Test func headerMatchesSpec() {
-        #expect(CSVExporter.header == "date,amount,currency,type,category,source,merchant,entry_method")
+        #expect(CSVExporter.header == "date,amount,currency,type,category,source,merchant,entry_method,bucket")
     }
 
     @Test func expenseRowFormatsAllColumns() {
@@ -16,7 +16,7 @@ import Foundation
 
         let rows = csv.split(separator: "\n").map(String.init)
         #expect(rows.count == 2)
-        #expect(rows[1] == "2026-08-01,23.50,MYR,expense,Groceries,Cash,Village Grocer,manual")
+        #expect(rows[1] == "2026-08-01,23.50,MYR,expense,Groceries,Cash,Village Grocer,manual,monthly")
     }
 
     @Test func refundRowCarriesSignedAmountAndType() {
@@ -24,7 +24,7 @@ import Foundation
             tx(amount: "23.50", source: "Cash", date: day(2026, 8, 2),
                merchant: "Village Grocer", kind: .refund, category: "Groceries"),
         ], calendar: .utc)
-        #expect(csv.contains("2026-08-02,-23.50,MYR,refund,Groceries,Cash,Village Grocer,manual"))
+        #expect(csv.contains("2026-08-02,-23.50,MYR,refund,Groceries,Cash,Village Grocer,manual,monthly"))
     }
 
     @Test func emptyMerchantLeavesBlankField() {
@@ -32,7 +32,7 @@ import Foundation
             tx(amount: "8.00", source: "Cash", date: day(2026, 8, 1),
                merchant: nil, kind: .expense, category: "Food"),
         ], calendar: .utc)
-        #expect(csv.contains("2026-08-01,8.00,MYR,expense,Food,Cash,,manual"))
+        #expect(csv.contains("2026-08-01,8.00,MYR,expense,Food,Cash,,manual,monthly"))
     }
 
     @Test func quotesFieldsContainingComma() {

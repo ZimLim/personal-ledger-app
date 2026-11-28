@@ -19,6 +19,10 @@ extension Color {
             : UIColor.white
     })
 
+    /// The one deliberate break from greyscale: the over-budget amount, so an
+    /// overrun can't be missed. System red adapts to light and dark mode.
+    static let overBudget = Color(uiColor: .systemRed)
+
     /// Fill for the destructive swipe (Delete) button. A visible greyscale grey
     /// (not the inherited `.primary` tint, which turned the button white in dark
     /// mode and hid its icon) with white icon/label on top, legible in both modes.

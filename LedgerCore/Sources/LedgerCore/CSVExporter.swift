@@ -1,13 +1,14 @@
 import Foundation
 
 /// Generates CSV per RFC §FR-5. Columns:
-/// `date,amount,currency,type,category,source,merchant,entry_method`
+/// `date,amount,currency,type,category,source,merchant,entry_method,bucket`
 ///  - `amount` is the **effective (signed)** value so spreadsheet sums are correct
 ///  - dates are ISO-8601 `YYYY-MM-DD` in the given calendar's timezone
 ///  - free-text fields (source, merchant) use RFC 4180 quoting/escaping
 public enum CSVExporter {
 
-    public static let header = "date,amount,currency,type,category,source,merchant,entry_method"
+    /// `bucket` is last so files read by column position keep working.
+    public static let header = "date,amount,currency,type,category,source,merchant,entry_method,bucket"
 
     /// Build the full CSV document. Rows are emitted in the order given; callers
     /// pass pre-sorted transactions (export-all sorts ascending — see `sortedForExport`).
@@ -55,6 +56,7 @@ public enum CSVExporter {
             escape(t.source),
             escape(t.merchant ?? ""),
             t.entryMethod.rawValue,
+            SpendingBucket.from(stored: t.bucket).rawValue,
         ].joined(separator: ",")
     }
 

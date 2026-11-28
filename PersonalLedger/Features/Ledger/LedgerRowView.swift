@@ -2,7 +2,7 @@ import SwiftUI
 import LedgerCore
 
 /// One transaction row (RFC §FR-1): effective amount prominent (refunds show a
-/// minus and a "Refund" tag), merchant (or "—"), category, source, day of month.
+/// minus and a "Refund" tag, savings purchases a "Savings" tag), merchant (or "—"), category, source, day of month.
 struct LedgerRowView: View {
     let transaction: Transaction
 
@@ -37,14 +37,8 @@ struct LedgerRowView: View {
                     .monospacedDigit()
                     .foregroundStyle(data.kind == .refund ? .secondary : .primary)
                 HStack(spacing: 6) {
-                    if data.kind == .refund {
-                        Text("Refund")
-                            .font(.caption2)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(Capsule())
-                    }
+                    if data.kind == .refund { tag("Refund") }
+                    if SpendingBucket.from(stored: data.bucket) == .savings { tag("Savings") }
                     Text("Day \(dayOfMonth)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -52,5 +46,14 @@ struct LedgerRowView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func tag(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(Color(.secondarySystemBackground))
+            .clipShape(Capsule())
     }
 }

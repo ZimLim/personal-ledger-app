@@ -2,25 +2,75 @@
 #
 # One-command deploy for the Personal Ledger app.
 #
+#   ./scripts/deploy.sh                # iPhone if a team ID is set (see .env), else simulator
 #   ./scripts/deploy.sh sim            # build + install + launch on the simulator
 #   ./scripts/deploy.sh sim --shot     # ...and save a screenshot under docs/screenshots/<date>/
-#   DEVELOPMENT_TEAM=XXXXXXXXXX ./scripts/deploy.sh device   # deploy to a connected iPhone
+#   ./scripts/deploy.sh device         # deploy to a connected iPhone (needs a team ID)
+#
+# The team ID comes from DEVELOPMENT_TEAM in the environment, or else from the
+# gitignored .env at the repo root (copy .env.example). With no target given, a
+# team ID means the iPhone and no team ID means the simulator.
 #
 # Regenerates the Xcode project from project.yml first, so it always matches source.
-# The device path needs a one-time signing setup in Xcode (see README / CLAUDE.md).
+# The device path needs a one-time signing setup in Xcode (see docs/running-the-app.md).
 set -euo pipefail
 
 SCHEME="PersonalLedger"
 BUNDLE_ID="com.hazim.personalledger"
 CONFIG="Debug"
 SIMULATOR="${SIMULATOR:-iPhone 17 Pro}"
-TARGET="${1:-sim}"
+ENV_FILE=".env"
+# Keys read from .env. Anything else in the file is ignored.
+ENV_KEYS=(DEVELOPMENT_TEAM DEVICE_UDID)
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 log()  { printf "\033[1;34m▶ %s\033[0m\n" "$*"; }
 err()  { printf "\033[1;31m✗ %s\033[0m\n" "$*" >&2; }
+
+# Reads KEY=VALUE lines from .env without executing the file. A variable already
+# set in the environment wins over the file.
+load_env_file() {
+  [[ -f "$ENV_FILE" ]] || return 0
+  local line key value
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ "$line" =~ ^[[:space:]]*([A-Z_]+)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+    key="${BASH_REMATCH[1]}"
+    value="${BASH_REMATCH[2]%%[[:space:]]#*}"      # drop a trailing comment
+    value="${value%"${value##*[![:space:]]}"}"     # trim trailing spaces
+    value="${value#[\"\']}"; value="${value%[\"\']}" # strip surrounding quotes
+    [[ " ${ENV_KEYS[*]} " == *" $key "* ]] || continue
+    [[ -n "${!key:-}" ]] || export "$key=$value"
+  done < "$ENV_FILE"
+}
+
+load_env_file
+
+# A team ID is 10 uppercase letters and digits (the OU of your signing certificate).
+if [[ -n "${DEVELOPMENT_TEAM:-}" && ! "$DEVELOPMENT_TEAM" =~ ^[A-Z0-9]{10}$ ]]; then
+  err "DEVELOPMENT_TEAM='$DEVELOPMENT_TEAM' isn't a 10-character team ID. Fix it in $ENV_FILE or your environment."
+  exit 1
+fi
+
+# Arguments: an optional target (sim|device) and an optional --shot, in any order.
+TARGET=""
+SHOT=false
+for arg in "$@"; do
+  case "$arg" in
+    sim|device) TARGET="$arg" ;;
+    --shot) SHOT=true ;;
+    *) err "Usage: $0 [sim|device] [--shot]"; exit 1 ;;
+  esac
+done
+if [[ -z "$TARGET" ]]; then
+  if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
+    TARGET="device"; log "Target: iPhone (team $DEVELOPMENT_TEAM is set; pass 'sim' for the simulator)"
+  else
+    TARGET="sim"; log "Target: simulator (no DEVELOPMENT_TEAM in the environment or $ENV_FILE)"
+  fi
+fi
 
 command -v xcodegen >/dev/null || { err "xcodegen not found — run: brew install xcodegen"; exit 1; }
 
@@ -54,7 +104,7 @@ case "$TARGET" in
     log "Launching $BUNDLE_ID"
     xcrun simctl launch "$SIMULATOR" "$BUNDLE_ID" >/dev/null
 
-    if [[ "${2:-}" == "--shot" ]]; then
+    if [[ "$SHOT" == true ]]; then
       DAY="$(date +%F)"; OUT="docs/screenshots/$DAY/$(date +%H%M%S).png"
       mkdir -p "docs/screenshots/$DAY"
       xcrun simctl io "$SIMULATOR" screenshot "$OUT" >/dev/null 2>&1
@@ -63,7 +113,7 @@ case "$TARGET" in
     ;;
 
   device)
-    : "${DEVELOPMENT_TEAM:?Set your 10-char Team ID, e.g.  DEVELOPMENT_TEAM=ABCDE12345 ./scripts/deploy.sh device  (find it in Xcode > Settings > Accounts > your team).}"
+    : "${DEVELOPMENT_TEAM:?Set your 10-char Team ID in $ENV_FILE (copy .env.example), or run  DEVELOPMENT_TEAM=ABCDE12345 ./scripts/deploy.sh device  (find it in Xcode > Settings > Accounts > your team).}"
 
     log "Finding a connected iPhone"
     UDID="${DEVICE_UDID:-}"

@@ -29,6 +29,7 @@ struct TransactionSheetView: View {
                 amountSection
                 merchantSection
                 categorySection
+                bucketSection
                 sourceSection
                 dateSection
                 if model.isEditing { deleteSection }
@@ -103,6 +104,21 @@ struct TransactionSheetView: View {
                     Text(category.displayName).tag(category.rawValue)
                 }
             }
+        }
+    }
+
+    private var bucketSection: some View {
+        Section {
+            Picker("Paid from", selection: $model.draft.bucket) {
+                ForEach(SpendingBucket.allCases, id: \.self) { bucket in
+                    Text(bucket.displayName).tag(bucket.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Paid from")
+        } footer: {
+            Text("Savings purchases are totalled separately and don't use up your monthly budget.")
         }
     }
 

@@ -17,7 +17,8 @@ device path has not been done yet.
 ./scripts/deploy.sh sim --shot          # also saves a screenshot under docs/screenshots/<date>/
 
 # Physical iPhone (after the one-time signing setup below)
-DEVELOPMENT_TEAM=<your-team-id> ./scripts/deploy.sh device
+cp .env.example .env               # once; set DEVELOPMENT_TEAM in it
+./scripts/deploy.sh                # no target: iPhone when .env has a team ID, else simulator
 ```
 
 The script always runs `xcodegen generate` first, so the project matches source.
@@ -73,12 +74,18 @@ development certificate.
 
 ### Step 3 — Deploy
 
+Put the Team ID in a `.env` file at the repo root. It's gitignored; copy
+[`.env.example`](../.env.example) to start:
+
 ```bash
-DEVELOPMENT_TEAM=<your-team-id> ./scripts/deploy.sh device
+DEVELOPMENT_TEAM=<your-team-id>
 ```
 
-(Optionally bake the Team ID into [`project.yml`](../project.yml) under the app target's
-`settings.base.DEVELOPMENT_TEAM` so you can just run `./scripts/deploy.sh device`.)
+Then `./scripts/deploy.sh` (or `./scripts/deploy.sh device`) deploys to the phone. With no
+target, the script picks the iPhone when a team ID is set and the simulator when it isn't;
+pass `sim` to force the simulator. A `DEVELOPMENT_TEAM` set in the environment wins over
+`.env`. The script reads only `DEVELOPMENT_TEAM` and `DEVICE_UDID` from the file and never
+executes it.
 
 ### Step 4 — Trust the app (first launch only)
 

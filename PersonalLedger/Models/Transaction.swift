@@ -16,6 +16,9 @@ final class Transaction {
     var merchant: String?
     var kindRaw: String
     var category: String
+    /// Raw `SpendingBucket`. The declared default lets SwiftData add this column
+    /// to an existing store: every row saved before it existed reads as monthly.
+    var bucket: String = SpendingBucket.default.rawValue
     var entryMethodRaw: String
     var createdAt: Date
 
@@ -28,6 +31,7 @@ final class Transaction {
         merchant: String? = nil,
         kind: TransactionKind = .expense,
         category: String = SpendingCategory.default.rawValue,
+        bucket: String = SpendingBucket.default.rawValue,
         entryMethod: EntryMethod = .manual,
         createdAt: Date = Date()
     ) {
@@ -39,6 +43,7 @@ final class Transaction {
         self.merchant = merchant
         self.kindRaw = kind.rawValue
         self.category = category
+        self.bucket = bucket
         self.entryMethodRaw = entryMethod.rawValue
         self.createdAt = createdAt
     }
